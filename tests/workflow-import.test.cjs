@@ -54,3 +54,21 @@ test("a dirty semicolon export retains row identity and unapplied edits from imp
   assert.deepEqual(parsed.rows, original);
   assert.deepEqual(apply(parsed.rows, []), original);
 });
+
+test("a TSV filename resolves tied delimiter counts in unquoted customer names", () => {
+  const input = "Last, First\tSales\r\nDoe, Jane\t12.30\r\nRoy, Ria\t45.00";
+  const result = parse(input, { filename: "Customers.TSV", delimiter: "auto" });
+  assert.equal(result.delimiter, "\t");
+  assert.deepEqual(result.headers, ["Last, First", "Sales"]);
+  assert.equal(suggest(result.headers).amount, 1);
+  assert.deepEqual(result.rows, [["Doe, Jane", "12.30"], ["Roy, Ria", "45.00"]]);
+  assert.equal(parse(input, { filename: "customers.tsv", delimiter: "," }).delimiter, ",");
+  assert.equal(parse(input, { filename: "customers.csv" }).delimiter, ",");
+});
+
+test("a TSV filename cannot override stronger comma evidence", () => {
+  const options = { filename: "renamed.tsv" };
+  assert.equal(parse('Name,Sales\nJane,12', options).delimiter, ",");
+  assert.equal(parse('Name\tID,Sales\nJane,12\nRia,20', options).delimiter, ",");
+  assert.equal(parse('Name\tID,Sales\nJane\t1,"12"', options).delimiter, ",");
+});

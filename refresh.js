@@ -270,7 +270,7 @@
         const source = await readFile(file);
         if (token !== sequence) return;
         if (!isCurrent()) { cancelChanged(); return; }
-        const parsed = csv.parse(source.text);
+        const parsed = csv.parse(source.text, { filename: source.name });
         const issue = parsed.issues.find(item => item.severity === "error");
         if (issue) throw new Error(issue.message);
         if (!parsed.rows.length) throw new Error("Choose a file with at least one data row.");

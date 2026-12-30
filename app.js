@@ -118,7 +118,7 @@
   function accept(source, announce = true, project = null, reviewed = null) {
     candidate = source;
     const delimiter = project ? project.source.delimiter : separator.value === "tab" ? "\t" : separator.value;
-    const result = reviewed || TallyCSV.parse(source.text, { delimiter });
+    const result = reviewed || TallyCSV.parse(source.text, { delimiter, filename: source.name });
     const error = result.issues.find(issue => issue.severity === "error");
     if (error) {
       failed(error.message);

@@ -5,7 +5,7 @@
   const maxCells = 1_000_000;
   const sizeMessage = "The preview supports up to 1,000,000 cells. Choose a smaller export or check the delimiter.";
 
-  function detectDelimiter(text) {
+  function detectDelimiter(text, filename) {
     // Count separators outside quotes across a small sample of logical records.
     const samples = [];
     const quoteBoundaries = new Set();
@@ -41,6 +41,8 @@
       const [delimiter] = quoteBoundaries;
       if (!headerHasDelimiter || samples[0][delimiters.indexOf(delimiter)] > 0) return delimiter;
     }
+    // An unquoted "Last, First" column can tie the real tab separator on every row.
+    const tsv = /\.tsv$/i.test(filename);
     let winner = 0;
     let bestMatches = -1;
     let bestWidth = 0;
@@ -50,7 +52,8 @@
       const width = headerHasDelimiter ? samples[0][index] : Math.max(...samples.map(row => row[index]));
       if (width === 0) continue;
       const matches = samples.filter(row => row[index] === width).length;
-      if (matches > bestMatches || (matches === bestMatches && width > bestWidth)) {
+      const tiedTab = tsv && delimiters[index] === "\t" && width === bestWidth;
+      if (matches > bestMatches || (matches === bestMatches && (width > bestWidth || tiedTab))) {
         winner = index;
         bestMatches = matches;
         bestWidth = width;
@@ -129,7 +132,7 @@
     const failure = message => ({ headers: [], rows: [], delimiter: delimiter || ",", issues: [{ severity: "error", message }] });
     if (typeof text !== "string") return failure("Choose a text CSV or paste a table.");
     text = text.replace(/^\uFEFF/, "");
-    if (!delimiter || delimiter === "auto") delimiter = detectDelimiter(text);
+    if (!delimiter || delimiter === "auto") delimiter = detectDelimiter(text, options.filename);
     if (!delimiters.includes(delimiter)) return failure("Choose comma, semicolon, or tab as the delimiter.");
     if (!text.trim() && !text.includes(delimiter)) return failure("This file is empty. Add a header row and some data.");
 
